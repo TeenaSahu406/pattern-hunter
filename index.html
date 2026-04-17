@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>Pattern Hunter · Rabin‑Karp (case‑insensitive)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#080b0f;font-family:'Space Grotesk',system-ui,sans-serif;min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:2rem 1rem}
+.ph{width:100%;max-width:1200px}
+.ph-shell{background:#0d1117;border-radius:20px;overflow:hidden;border:1px solid #21262d}
+.ph-top{padding:2rem 2rem 1.5rem;background:linear-gradient(180deg,#161b22 0%,#0d1117 100%);border-bottom:1px solid #21262d;display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+.ph-brand{display:flex;align-items:center;gap:14px}
+.ph-logo{width:48px;height:48px;border-radius:12px;background:#f0a500;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ph-logo svg{width:24px;height:24px;stroke:#000;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.ph-name{font-size:26px;font-weight:700;color:#f0f6fc;letter-spacing:-0.5px;line-height:1}
+.ph-tagline{font-size:12px;color:#8b949e;margin-top:4px;font-family:'Space Mono',monospace;letter-spacing:.5px}
+.ph-stats{display:flex;gap:10px}
+.stat-pill{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:8px 16px;text-align:center}
+.stat-pill .n{font-size:22px;font-weight:700;color:#f0a500;font-family:'Space Mono',monospace;line-height:1}
+.stat-pill .l{font-size:10px;color:#8b949e;margin-top:2px;text-transform:uppercase;letter-spacing:.8px}
+.ph-body{display:grid;grid-template-columns:1fr 1fr}
+@media(max-width:660px){.ph-body{grid-template-columns:1fr}}
+.ph-left{padding:1.75rem 2rem;border-right:1px solid #21262d}
+@media(max-width:660px){.ph-left{border-right:none;border-bottom:1px solid #21262d}}
+.ph-right{padding:1.75rem 2rem;background:#0a0e13}
+.section-label{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#8b949e;margin-bottom:8px;font-family:'Space Mono',monospace}
+.ph-ta{width:100%;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:12px 14px;font-family:'Space Mono',monospace;font-size:12px;color:#e6edf3;resize:vertical;min-height:100px;line-height:1.6;transition:.15s}
+.ph-ta:focus{outline:none;border-color:#f0a500;box-shadow:0 0 0 3px rgba(240,165,0,.12)}
+.ph-in{width:100%;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:11px 14px;font-family:'Space Mono',monospace;font-size:14px;font-weight:700;color:#f0f6fc;letter-spacing:1px;transition:.15s;margin-top:.9rem}
+.ph-in:focus{outline:none;border-color:#f0a500;box-shadow:0 0 0 3px rgba(240,165,0,.12)}
+.btn-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{font-family:'Space Grotesk',sans-serif;font-size:11px;font-weight:600;padding:7px 14px;border-radius:8px;border:1px solid #30363d;background:#161b22;color:#8b949e;cursor:pointer;letter-spacing:.3px;transition:all .15s}
+.btn:hover{border-color:#8b949e;color:#e6edf3}
+.btn-go{background:#f0a500;border-color:#f0a500;color:#000;font-size:12px;padding:8px 20px;font-weight:700}
+.btn-go:hover{background:#ffc107;border-color:#ffc107;color:#000}
+.result-zone{margin-top:1.25rem;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:14px;min-height:80px}
+.result-empty{font-size:12px;color:#484f58;font-family:'Space Mono',monospace}
+.result-label{font-size:11px;color:#8b949e;margin-bottom:10px}
+.result-count{font-size:32px;font-weight:700;color:#f0a500;font-family:'Space Mono',monospace;line-height:1}
+.result-desc{font-size:11px;color:#8b949e;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.chip{font-family:'Space Mono',monospace;font-size:11px;font-weight:700;padding:4px 12px;border-radius:6px;background:#1c2128;border:1px solid #f0a500;color:#f0a500}
+.ctx{margin-top:10px;font-family:'Space Mono',monospace;font-size:11px;background:#0d1117;border-radius:7px;padding:8px 12px;color:#8b949e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctx mark{background:#f0a500;color:#000;border-radius:3px;padding:0 2px;font-weight:700}
+.log-wrap{height:100%;display:flex;flex-direction:column}
+.log-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.live-indicator{display:flex;align-items:center;gap:6px;font-size:10px;color:#3fb950;font-family:'Space Mono',monospace;letter-spacing:.5px}
+.dot{width:6px;height:6px;background:#3fb950;border-radius:50%;animation:pulse .9s infinite alternate}
+@keyframes pulse{from{opacity:.3}to{opacity:1}}
+.log-box{background:#161b22;border:1px solid #21262d;border-radius:10px;padding:10px 12px;overflow-y:auto;flex:1;max-height:300px;font-family:'Space Mono',monospace;font-size:10.5px;line-height:1.7}
+.ll{padding:1px 0;border-bottom:1px solid #21262d;color:#484f58}
+.ll:last-child{border:none}
+.ll-info{color:#8b949e}
+.ll-win{color:#58a6ff}
+.ll-hm{color:#f0a500;font-weight:700}
+.ll-match{color:#3fb950;font-weight:700}
+.ll-col{color:#f85149}
+.formula{margin-top:12px;font-family:'Space Mono',monospace;font-size:9.5px;color:#484f58;line-height:1.7;padding:10px 12px;background:#161b22;border:1px solid #21262d;border-radius:8px}
+.ph-footer{padding:.9rem 2rem;background:#161b22;border-top:1px solid #21262d;font-size:10px;color:#484f58;font-family:'Space Mono',monospace;letter-spacing:.3px;text-align:center}
+</style>
+</head>
+<body>
+<div class="ph">
+  <div class="ph-shell">
+    <div class="ph-top">
+      <div class="ph-brand">
+        <div class="ph-logo"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="22" y2="22"/></svg></div>
+        <div>
+          <div class="ph-name">PATTERN HUNTER</div>
+          <div class="ph-tagline">rabin-karp · case‑insensitive rolling hash</div>
+        </div>
+      </div>
+      <div class="ph-stats">
+        <div class="stat-pill"><div class="n" id="sW">—</div><div class="l">windows</div></div>
+        <div class="stat-pill"><div class="n" id="sM" style="color:#3fb950">—</div><div class="l">matches</div></div>
+        <div class="stat-pill"><div class="n" id="sC" style="color:#f85149">—</div><div class="l">collisions</div></div>
+      </div>
+    </div>
+    <div class="ph-body">
+      <div class="ph-left">
+        <div class="section-label">Text corpus</div>
+        <textarea id="textSrc" class="ph-ta">RABIN KARP USES ROLLING HASH. FIND HASH INSIDE TEXT. HASH MATCHES ARE SHOWN AS INDICES. HASH AGAIN.</textarea>
+        <div class="btn-row">
+          <button class="btn" id="btnRandText">Random text</button>
+          <button class="btn" id="btnReset">Reset demo</button>
+        </div>
+        <div class="section-label" style="margin-top:1.4rem">Pattern to hunt</div>
+        <input type="text" id="patField" class="ph-in" value="HASH" placeholder="e.g. HASH, RABIN">
+        <div class="btn-row">
+          <button class="btn btn-go" id="btnSearch">Search</button>
+          <button class="btn" id="btnRandPat">Random pattern</button>
+        </div>
+        <div class="result-zone">
+          <div id="resultOut" class="result-empty">Enter a pattern and press search…</div>
+        </div>
+      </div>
+      <div class="ph-right">
+        <div class="log-wrap">
+          <div class="log-top">
+            <div class="section-label" style="margin:0">Rolling hash · step log</div>
+            <div class="live-indicator"><span class="dot"></span>live</div>
+          </div>
+          <div id="logBox" class="log-box">
+            <div class="ll ll-info">Ready — enter a pattern to begin.</div>
+          </div>
+          <div class="formula">
+            BASE = 31 &nbsp;·&nbsp; MOD = 1,000,000,007<br>
+            H(i) = ( H(i-1) × 31 + val(c) ) mod MOD<br>
+            val(A) = 1 &nbsp; … &nbsp; val(Z) = 26<br>
+            🔍 case‑insensitive matching (both text & pattern normalised to uppercase)
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="ph-footer">rolling hash comparison + exact string verification → O(n + m) average · no false negatives · case‑insensitive</div>
+  </div>
+</div>
+<script>
+(function(){
+  const B=31, M=1000000007;
+  function v(c){ return c.toUpperCase().charCodeAt(0)-64; } // A=1 ... Z=26
+  function hStr(s){ let h=0; for(let i=0;i<s.length;i++) h=(h*B+v(s[i]))%M; return h; }
+
+  // Rabin‑Karp search – works on normalised uppercase version of text
+  // but logs the original substring (preserving case from original text)
+  function rk(originalText, patternUpper){
+    const textNorm = originalText.toUpperCase();
+    const n = textNorm.length, m = patternUpper.length;
+    const steps = [], matches = [], cols = [];
+    if(m===0 || m>n) return {matches, steps, cols};
+    const patHash = hStr(patternUpper);
+    steps.push({t:'info', msg:`Pattern "${patternUpper}" → hash ${patHash}`});
+
+    let pow=1; for(let i=0;i<m-1;i++) pow=(pow*B)%M;
+    let curHash=0; for(let i=0;i<m;i++) curHash=(curHash*B+v(textNorm[i]))%M;
+
+    function proc(idx, windowOriginal, hashVal){
+      const windowNorm = windowOriginal.toUpperCase();
+      const isHashMatch = (hashVal===patHash);
+      steps.push({t:'win', idx, win:windowOriginal, hash:hashVal, hm:isHashMatch});
+      if(isHashMatch && windowNorm===patternUpper){
+        matches.push(idx);
+        steps.push({t:'match', idx});
+      } else if(isHashMatch){
+        cols.push(idx);
+        steps.push({t:'col', idx});
+      }
+    }
+
+    proc(0, originalText.substring(0,m), curHash);
+    for(let i=m;i<n;i++){
+      curHash = (curHash - v(textNorm[i-m])*pow % M + M) % M;
+      curHash = (curHash*B + v(textNorm[i])) % M;
+      proc(i-m+1, originalText.substring(i-m+1,i+1), curHash);
+    }
+    return {matches, steps, cols};
+  }
+
+  const $ = id => document.getElementById(id);
+  const wordBank = ["HASH","CODE","RABIN","KARP","ROLL","HUNT","MATCH","ALGO","BASE","WINDOW","SLIDE","POLY","TEXT","SEARCH","PATTERN","VERIFY","COLLISION","INDEX","PRIME","MODULO"];
+
+  function randomText(len=100){
+    let out="";
+    while(out.length<len){
+      let w = wordBank[Math.floor(Math.random()*wordBank.length)];
+      if(out.length + w.length +1 > len) out += w.slice(0, len-out.length);
+      else out += w + (Math.random()>0.6 ? " " : "");
+    }
+    return out;
+  }
+
+  function run(){
+    const original = $('textSrc').value;
+    let patternRaw = $('patField').value.trim();
+    if(patternRaw===""){
+      $('resultOut').innerHTML='<span class="result-empty">Enter a pattern to hunt.</span>';
+      $('logBox').innerHTML='<div class="ll ll-info">Type a pattern above to begin.</div>';
+      $('sW').textContent=$('sM').textContent=$('sC').textContent='—';
+      return;
+    }
+    const patternUpper = patternRaw.toUpperCase();
+    const res = rk(original, patternUpper);
+    const matches = res.matches, steps = res.steps, cols = res.cols;
+    const winCount = steps.filter(s=>s.t==='win').length;
+    $('sW').textContent = winCount;
+    $('sM').textContent = matches.length;
+    $('sC').textContent = cols.length;
+
+    if(matches.length===0){
+      $('resultOut').innerHTML = `<div class="result-label">Result for <span style="color:#e6edf3;font-family:Space Mono,monospace;font-weight:700">${patternUpper}</span></div>
+                                   <div style="font-size:28px;font-weight:700;color:#484f58;font-family:Space Mono,monospace">NO MATCH</div>`;
+    } else {
+      const first = matches[0];
+      const before = original.slice(Math.max(0,first-10), first);
+      const hit = original.slice(first, first+patternUpper.length);
+      const after = original.slice(first+patternUpper.length, first+patternUpper.length+14);
+      let html = `<div class="result-label">Found <span style="color:#f0f6fc;font-weight:600">${patternUpper}</span></div>
+                  <div class="result-count">${matches.length}</div>
+                  <div class="result-desc">occurrence${matches.length>1?'s':''} in corpus</div>
+                  <div class="chips">`;
+      matches.forEach(p=>{ html+=`<span class="chip">idx ${p}</span>`; });
+      html+=`</div><div class="ctx">…${before}<mark>${hit}</mark>${after}…</div>`;
+      $('resultOut').innerHTML = html;
+    }
+
+    let logHtml = '';
+    for(let s of steps){
+      if(s.t==='info') logHtml += `<div class="ll ll-info">${s.msg}</div>`;
+      else if(s.t==='win'){
+        if(s.hm) logHtml += `<div class="ll ll-hm">[ ${String(s.idx).padStart(3)} ] "${s.win}" → ${s.hash} ★ HASH MATCH</div>`;
+        else logHtml += `<div class="ll ll-win">[ ${String(s.idx).padStart(3)} ] "${s.win}" → ${s.hash}</div>`;
+      } else if(s.t==='match') logHtml += `<div class="ll ll-match">✓ Exact match confirmed at index ${s.idx}</div>`;
+      else if(s.t==='col') logHtml += `<div class="ll ll-col">✗ Hash collision (false positive) at index ${s.idx}</div>`;
+    }
+    $('logBox').innerHTML = logHtml || '<div class="ll">No steps.</div>';
+  }
+
+  // event binding
+  $('btnSearch').onclick = run;
+  $('textSrc').oninput = run;
+  $('patField').oninput = run;
+  $('btnRandText').onclick = () => { $('textSrc').value = randomText(96); run(); };
+  $('btnRandPat').onclick = () => { $('patField').value = wordBank[Math.floor(Math.random()*wordBank.length)]; run(); };
+  $('btnReset').onclick = () => {
+    $('textSrc').value = "RABIN KARP USES ROLLING HASH. FIND HASH INSIDE TEXT. HASH MATCHES ARE SHOWN AS INDICES. HASH AGAIN.";
+    $('patField').value = "HASH";
+    run();
+  };
+  run();
+})();
+</script>
+</body>
+</html>
